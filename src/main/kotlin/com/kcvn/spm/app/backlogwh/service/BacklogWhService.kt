@@ -44,7 +44,8 @@ class BacklogWhService(
     private val backlogWhHistoryRepo: BacklogWhHistoryRepository,
     private val receivingTransRepo: ReceivingTransactionsRepository,
     private val movingTransRepo: MovingRepository,
-    private val sendingTransRepo: SendingTransactionsRepository
+    private val sendingTransRepo: SendingTransactionsRepository,
+    private val splittingRepo: SplittingRepository,
 
 ) {
     fun plusBacklog(locationCode: String, data: NewBacklogWh, transactionType: String, refId: String, plusBoxQty: Boolean) {
@@ -137,17 +138,18 @@ class BacklogWhService(
                 val status = ExcelHelper.getCellValue(row, 5)
                 if (status != "Success") continue
 
-                val backlogWhData = ImportBacklogWh(
-                    receivingDate = ExcelHelper.getCellValueDateAmoeba(row, 0),
-                    poNumber = ExcelHelper.getCellValue(row, 1),
-                    locationCode = ExcelHelper.getCellValue(row, 2),
-                    inspectionDate = ExcelHelper.getCellValueDateAmoeba(row, 4),
-                    isEntried = true,
-                    itemName = ExcelHelper.getCellValue(row, 6)
-                )
+                val receivingDate = ExcelHelper.getCellValueDateAmoeba(row, 0) ?: continue
+                val poNumber = ExcelHelper.getCellValue(row, 1).takeIf { it.isNotBlank() } ?: continue
 
-                backlogWhRepo.updateInspectionDate(backlogWhData)
-                updatedList.add(backlogWhData)
+                splittingRepo.updateSyncedAmoebaByRecDatePo(receivingDate, poNumber)
+                updatedList.add(
+                    ImportBacklogWh(
+                        receivingDate = receivingDate,
+                        poNumber = poNumber,
+                        locationCode = ExcelHelper.getCellValue(row, 2),
+                        isEntried = true,
+                    )
+                )
             }
             return BaseResponse(updatedList, CommonUtils.getMessage("Updated"))
         } catch (e: Exception) {
@@ -239,12 +241,11 @@ class BacklogWhService(
             val row: Row = sheet.createRow(rowNumberFill++)
 
             val formattedReceivingDate = item.receivingDate?.format(DateTimeFormatter.ofPattern("yyyy/MM/dd")) ?: ""
-            val formattedInspectionDate = item.inspectionDate?.format(DateTimeFormatter.ofPattern("yyyy/MM/dd")) ?: ""
             ExcelHelper.setCellValue(row, 0, style, formattedReceivingDate)
             ExcelHelper.setCellValue(row, 1, style, item.poNumber)
             ExcelHelper.setCellValue(row, 2, style, item.locationCode)
             ExcelHelper.setCellValueInt(row, 4, numberStyle, item.backlogQty?.toInt() ?: 0, numberFormat)
-            ExcelHelper.setCellValue(row, 5, style, formattedInspectionDate)
+            ExcelHelper.setCellValue(row, 5, style, "")
         }
 
         for (i in 1 until rowNumberFill) {

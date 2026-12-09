@@ -5,6 +5,7 @@ import com.kcvn.spm.common.repository.SortingRepository
 import com.kcvn.spm.common.util.CommonUtils
 import com.kcvn.spm.model.tables.pojos.NewCheckingTransaction
 import com.kcvn.spm.model.tables.pojos.Splitting
+import com.kcvn.spm.model.tables.references.NEW_BACKLOG_WH
 import com.kcvn.spm.model.tables.references.NEW_CHECKING_TRANSACTION
 import com.kcvn.spm.model.tables.references.SPLITTING
 import com.kcvn.spm.model.tables.references.TEMP_NEW_BACKLOG_WH
@@ -13,6 +14,8 @@ import org.jooq.DSLContext
 import org.jooq.TableField
 import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
+import java.math.BigDecimal
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -56,6 +59,33 @@ class SplittingRepository(private val context: DSLContext) : SortingRepository()
             .set(SPLITTING.UPDATED_BY, CommonUtils.loggedInUser() ?: Constants.SYSTEM)
             .set(SPLITTING.UPDATED_DATE, OffsetDateTime.now(ZoneOffset.UTC))
             .where(SPLITTING.ID.eq(data.id))
+            .execute()
+    }
+
+    /**
+     * Danh dau da sync Amoeba (bin entry) cho cac package cua ngay nhan hang + PO.
+     * Cung dieu kien voi BacklogWhRepository.getBinEntryList.
+     */
+    fun updateSyncedAmoebaByRecDatePo(receivingDate: LocalDate, poNumber: String): Int {
+        return context.update(SPLITTING)
+            .set(SPLITTING.IS_SYNCED_AMOEBA, true)
+            .set(SPLITTING.UPDATED_BY, CommonUtils.loggedInUser() ?: Constants.SYSTEM)
+            .set(SPLITTING.UPDATED_DATE, OffsetDateTime.now(ZoneOffset.UTC))
+            .where(
+                SPLITTING.IS_DELETED.eq(false)
+                    .and(SPLITTING.IS_SYNCED_AMOEBA.eq(false))
+                    .and(
+                        SPLITTING.PACKAGE_CODE.`in`(
+                            DSL.select(NEW_BACKLOG_WH.PACKAGE_CODE)
+                                .from(NEW_BACKLOG_WH)
+                                .where(
+                                    NEW_BACKLOG_WH.RECEIVING_DATE.eq(receivingDate)
+                                        .and(NEW_BACKLOG_WH.PO_NUMBER.eq(poNumber))
+                                        .and(NEW_BACKLOG_WH.BACKLOG_QTY.gt(BigDecimal.ZERO))
+                                )
+                        )
+                    )
+            )
             .execute()
     }
 

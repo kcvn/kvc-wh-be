@@ -24,7 +24,7 @@ class ExcelHelper {
         }
         fun getCellValue(row: Row, colIdx: Int, format: String? = null): String {
             try {
-                val cell = row.getCell(colIdx)
+                val cell = row.getCell(colIdx) ?: return ""
                 if (!format.isNullOrEmpty() && cell.cellType == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
                     val dateFormat = SimpleDateFormat(format)
                     val date = cell.dateCellValue
@@ -45,7 +45,7 @@ class ExcelHelper {
 
         fun getCellValueAmoeba(row: Row, colIdx: Int, format: String? = null): String {
             try {
-                val cell = row.getCell(colIdx)
+                val cell = row.getCell(colIdx) ?: return ""
                 if (!format.isNullOrEmpty() && cell.cellType == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
                     val dateFormat = SimpleDateFormat(format)
                     val date = cell.dateCellValue

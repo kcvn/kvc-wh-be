@@ -4,6 +4,7 @@ import com.kcvn.spm.app.backlogwh.payload.request.BacklogWhSearchForSendingReque
 import com.kcvn.spm.app.backlogwh.payload.request.BacklogWhSearchRequest
 import com.kcvn.spm.app.backlogwh.payload.request.ImportBacklogWh
 import com.kcvn.spm.app.backlogwh.payload.response.BacklogWhResponse
+import com.kcvn.spm.app.backlogwh.payload.response.BinEntryResponse
 import com.kcvn.spm.common.constants.Constants
 import com.kcvn.spm.common.repository.SortingRepository
 import com.kcvn.spm.common.util.CommonUtils
@@ -281,8 +282,41 @@ class BacklogWhRepository(private val context: DSLContext) : SortingRepository()
             .execute()
     }
 
+    /**
+     * Bin entry: gom theo PO + ngày nhận hàng, BIN lấy min location_code ở bảng splitting.
+     * new_backlog_wh lưu mỗi lot 1 dòng nên sum backlog_qty của tất cả lot/package.
+     * is_entried (cũ) tương đương splitting.is_synced_amoeba: chỉ lấy package chưa sync amoeba.
+     */
+    fun getBinEntryList(pageable: Pageable) : Pair<List<BinEntryResponse>, Int> {
+        val sql = """
+            select
+                min(s.location_code::integer) as min_location_code,
+                nbw.po_number,
+                nbw.receiving_date,
+                sum(nbw.backlog_qty) as sum_backlog_qty
+            from new_backlog_wh nbw
+            inner join splitting s
+                on s.package_code = nbw.package_code
+                and s.is_deleted = false
+            where nbw.backlog_qty > 0
+                and s.is_synced_amoeba = false
+            group by nbw.po_number, nbw.receiving_date
+            order by nbw.receiving_date asc
+        """.trimIndent()
+
+        val data = context.fetch(sql).map { record ->
+            BinEntryResponse(
+                locationCode = record.get("min_location_code", Int::class.java)?.toString(),
+                poNumber = record.get("po_number", String::class.java),
+                receivingDate = record.get("receiving_date", LocalDate::class.java),
+                backlogQty = record.get("sum_backlog_qty", BigDecimal::class.java) ?: BigDecimal.ZERO,
+            )
+        }
+        return Pair(data, data.size)
+    }
+
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////// OLD
-    fun getBinEntryList(pageable: Pageable) : Pair<List<BacklogWh>, Int> {
+    fun oldGetBinEntryList(pageable: Pageable) : Pair<List<BacklogWh>, Int> {
         var condition: Condition = DSL.noCondition()
         condition = condition.and(BACKLOG_WH.IS_ENTRIED.eq(false)).and(BACKLOG_WH.BACKLOG_QTY.gt(BigDecimal.ZERO))
         val query = context.select(

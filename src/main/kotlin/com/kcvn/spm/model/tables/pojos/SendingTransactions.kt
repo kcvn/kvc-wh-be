@@ -39,7 +39,8 @@ data class SendingTransactions(
     var requestDate: LocalDate? = null,
     var lotNo: String? = null,
     var issueDate: String? = null,
-    var formCode: String? = null
+    var formCode: String? = null,
+    var newTempSendingTransactionId: String? = null
 ): Serializable {
 
 
@@ -177,6 +178,12 @@ data class SendingTransactions(
         }
         else if (this.formCode != o.formCode)
             return false
+        if (this.newTempSendingTransactionId == null) {
+            if (o.newTempSendingTransactionId != null)
+                return false
+        }
+        else if (this.newTempSendingTransactionId != o.newTempSendingTransactionId)
+            return false
         return true
     }
 
@@ -204,6 +211,7 @@ data class SendingTransactions(
         result = prime * result + (if (this.lotNo == null) 0 else this.lotNo.hashCode())
         result = prime * result + (if (this.issueDate == null) 0 else this.issueDate.hashCode())
         result = prime * result + (if (this.formCode == null) 0 else this.formCode.hashCode())
+        result = prime * result + (if (this.newTempSendingTransactionId == null) 0 else this.newTempSendingTransactionId.hashCode())
         return result
     }
 
@@ -231,6 +239,7 @@ data class SendingTransactions(
         sb.append(", ").append(lotNo)
         sb.append(", ").append(issueDate)
         sb.append(", ").append(formCode)
+        sb.append(", ").append(newTempSendingTransactionId)
 
         sb.append(")")
         return sb.toString()

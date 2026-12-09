@@ -177,6 +177,12 @@ open class SendingTransactions(
      */
     val FORM_CODE: TableField<SendingTransactionsRecord, String?> = createField(DSL.name("form_code"), SQLDataType.VARCHAR(200), this, "")
 
+    /**
+     * The column
+     * <code>public.sending_transactions.new_temp_sending_transaction_id</code>.
+     */
+    val NEW_TEMP_SENDING_TRANSACTION_ID: TableField<SendingTransactionsRecord, String?> = createField(DSL.name("new_temp_sending_transaction_id"), SQLDataType.VARCHAR(50), this, "")
+
     private constructor(alias: Name, aliased: Table<SendingTransactionsRecord>?): this(alias, null, null, null, aliased, null, null)
     private constructor(alias: Name, aliased: Table<SendingTransactionsRecord>?, parameters: Array<Field<*>?>?): this(alias, null, null, null, aliased, parameters, null)
     private constructor(alias: Name, aliased: Table<SendingTransactionsRecord>?, where: Condition?): this(alias, null, null, null, aliased, null, where)

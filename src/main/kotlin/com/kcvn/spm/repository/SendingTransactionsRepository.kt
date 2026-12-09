@@ -79,20 +79,20 @@ class SendingTransactionsRepository(private val context: DSLContext) : SortingRe
 
         val query = context.select(
             SENDING_TRANSACTIONS.PO_NUMBER,
-            SENDING_TRANSACTIONS.INSPECTION_DATE,
+            SENDING_TRANSACTIONS.RECEIVING_DATE,
             DSL.sum(SENDING_TRANSACTIONS.QTY).`as`("SUM_SENDING_QTY"),
             SENDING_TRANSACTIONS.REQUEST_DATE,
             SENDING_TRANSACTIONS.FORM_CODE
         )
             .from(SENDING_TRANSACTIONS)
             .where(condition)
-            .groupBy(SENDING_TRANSACTIONS.FORM_CODE, SENDING_TRANSACTIONS.PO_NUMBER, SENDING_TRANSACTIONS.INSPECTION_DATE, SENDING_TRANSACTIONS.REQUEST_DATE)
-            .orderBy(getSortFields(pageable.sort, SENDING_TRANSACTIONS.INSPECTION_DATE))
+            .groupBy(SENDING_TRANSACTIONS.FORM_CODE, SENDING_TRANSACTIONS.PO_NUMBER, SENDING_TRANSACTIONS.RECEIVING_DATE, SENDING_TRANSACTIONS.REQUEST_DATE)
+            .orderBy(getSortFields(pageable.sort, SENDING_TRANSACTIONS.RECEIVING_DATE))
 
         val data = query.fetch { record ->
             SendingTransactions(
                 poNumber = record[SENDING_TRANSACTIONS.PO_NUMBER],
-                inspectionDate = record[SENDING_TRANSACTIONS.INSPECTION_DATE],
+                receivingDate = record[SENDING_TRANSACTIONS.RECEIVING_DATE],
                 qty = record.get("SUM_SENDING_QTY", BigDecimal::class.java) ?: BigDecimal.ZERO,
                 requestDate = record.get(SENDING_TRANSACTIONS.REQUEST_DATE),
                 formCode = record.get(SENDING_TRANSACTIONS.FORM_CODE)
@@ -108,7 +108,7 @@ class SendingTransactionsRepository(private val context: DSLContext) : SortingRe
             .set(SENDING_TRANSACTIONS.UPDATED_DATE, OffsetDateTime.now(ZoneOffset.UTC))
             .where(
                 SENDING_TRANSACTIONS.PO_NUMBER.eq(data.poNumber)
-                    .and(SENDING_TRANSACTIONS.INSPECTION_DATE.eq(data.inspectionDate)
+                    .and(SENDING_TRANSACTIONS.RECEIVING_DATE.eq(data.receivingDate)
                         .and(SENDING_TRANSACTIONS.FORM_CODE.eq(data.formCode)))
             )
             .execute()

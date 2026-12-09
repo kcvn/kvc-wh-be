@@ -616,6 +616,8 @@ class SendingTransactionsService(
                 transactionType = "OUT_ONLY",
                 receivingDate = pickingList.receivingDate,
                 lotNo = it.lotNo,
+                formCode = formCode,
+                newTempSendingTransactionId = it.id,
             )
             val sendingId = sendingRepo.saveSendingTrans(sendingTrans)
             val backlog = NewBacklogWh(
@@ -735,7 +737,7 @@ class SendingTransactionsService(
         for (item in listBacklog) {
             val row: Row = sheet.createRow(rowNumberFill++)
 
-            val formattedDate = item.inspectionDate?.format(DateTimeFormatter.ofPattern("yyyy/MM/dd")) ?: ""
+            val formattedDate = item.receivingDate?.format(DateTimeFormatter.ofPattern("yyyy/MM/dd")) ?: ""
             val formattedRequestDate = item.requestDate?.format(DateTimeFormatter.ofPattern("yyyy/MM/dd")) ?: ""
             ExcelHelper.setCellValue(row, 0, style, formattedDate)
             ExcelHelper.setCellValue(row, 1, style, item.poNumber)
@@ -789,7 +791,7 @@ class SendingTransactionsService(
                 if (status != "Success") continue
 
                 val importSendingData = ImportSending(
-                    inspectionDate = ExcelHelper.getCellValueDateAmoeba(row, 0),
+                    receivingDate = ExcelHelper.getCellValueDateAmoeba(row, 0),
                     poNumber = ExcelHelper.getCellValueAmoeba(row, 1),
                     qty = ExcelHelper.getCellValueAmoeba(row, 2).toBigDecimalOrNull() ?: BigDecimal.ZERO,
                     formCode = ExcelHelper.getCellValueAmoeba(row, 4)
